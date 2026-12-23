@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据标注工具 · 演示</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(135deg,#ecfeff,#f0fdf4);color:#1e293b}
+header{padding:22px 28px}.logo{font-size:24px;font-weight:800}.logo span{color:#0891b2}
+main{max-width:1180px;margin:0 auto;padding:0 20px 32px;display:grid;grid-template-columns:1.6fr 1fr;gap:18px}
+.card{background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(8,145,178,.12);padding:20px;margin-bottom:18px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{border:0;cursor:pointer;padding:10px 20px;border-radius:99px;background:#f1f5f9;font-weight:700}
+.tabs button.on{background:#0891b2;color:#fff}
+#stage{position:relative;border:2px dashed #a5f3fc;border-radius:14px;overflow:hidden;cursor:crosshair;user-select:none}
+#stage img{width:100%;display:block;pointer-events:none}
+.box{position:absolute;border:3px solid #f59e0b;background:rgba(245,158,11,.15);border-radius:4px}
+.box i{position:absolute;top:-24px;left:-3px;background:#f59e0b;color:#fff;font-style:normal;font-size:12px;padding:2px 8px;border-radius:4px;white-space:nowrap}
+#draw{position:absolute;border:2px dashed #0891b2;background:rgba(8,145,178,.15);display:none}
+.btn{border:0;cursor:pointer;border-radius:99px;padding:10px 18px;background:#f1f5f9;font-weight:600}
+.primary{background:#0891b2;color:#fff}.danger{background:#fee2e2;color:#b91c1c}
+select,input{padding:10px;border:1px solid #e2e8f0;border-radius:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.item{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.token{display:inline-block;padding:6px 10px;margin:3px;background:#f1f5f9;border-radius:8px;cursor:pointer}
+.token.tagged{background:#0891b2;color:#fff}
+.sent{font-size:17px;line-height:2;padding:8px 0}
+pre{background:#0f172a;color:#a5f3fc;border-radius:12px;padding:14px;overflow:auto;font-size:12px;max-height:220px}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+</style><style>
+body{font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,sans-serif;background:linear-gradient(160deg,#ecfeff,#f0fdf4 60%,#fefce8);letter-spacing:.01em}
+header{max-width:1180px;margin:0 auto;padding:28px 22px 4px;display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:14px;font-size:26px;color:#1e293b}
+.logo .ic{width:54px;height:54px;border-radius:17px;background:linear-gradient(135deg,#22d3ee,#0891b2 55%,#0d9488);display:grid;place-items:center;box-shadow:0 12px 26px rgba(8,145,178,.36)}
+header p{margin:0}
+main{padding:18px 22px 40px}
+.card{background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.7);border-radius:22px;box-shadow:0 16px 38px rgba(8,145,178,.14);padding:24px}
+.tabs button{transition:.18s;box-shadow:inset 0 0 0 1px #cffafe;background:#fff}
+.tabs button.on{background:linear-gradient(135deg,#0891b2,#0d9488);box-shadow:0 10px 22px rgba(8,145,178,.32)}
+.btn{transition:.18s;box-shadow:inset 0 0 0 1px #cffafe;background:#fff}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(8,145,178,.20)}
+.primary{background:linear-gradient(135deg,#0891b2,#0d9488);color:#fff;box-shadow:0 10px 22px rgba(8,145,178,.32)}
+#stage{border:2px solid #a5f3fc;box-shadow:0 12px 28px rgba(8,145,178,.16)}
+.token{transition:.15s;box-shadow:inset 0 0 0 1px #e2e8f0;background:#fff}
+.token:hover{transform:translateY(-1px)}
+.token.tagged{background:linear-gradient(135deg,#0891b2,#0d9488)}
+select{outline:none}select:focus{border-color:#22d3ee;box-shadow:0 0 0 4px rgba(8,145,178,.16)}
+h3{color:#1e293b}
+@media(max-width:820px){header{padding:20px 16px 2px}.logo{font-size:22px}main{padding:14px 14px 30px}.card{padding:18px}}
+</style></head><body>
+<header><div class="logo"><span class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M4 4h7l9 9-7 7-9-9V4Z" fill="#fff"/><circle cx="8.5" cy="8.5" r="2" fill="#0891b2"/><path d="m13 13 4 4" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/></svg></span><span>数据<span>标注工具</span></span></div><p style="color:#64748b">图片框选标注 + 文本实体标注，导出 JSON / CSV，离线可用</p></header>
+<main>
+<section>
+<div class="card">
+<div class="tabs"><button id="tabImg" class="on" onclick="tab('img')">🖼 图片标注</button><button id="tabTxt" onclick="tab('txt')">📝 文本标注</button></div>
+<div id="paneImg">
+<div class="row"><label>标签 <select id="label"><option>汽车</option><option>行人</option><option>建筑</option><option>树木</option><option>交通标志</option></select></label>
+<label class="btn">上传图片<input type="file" accept="image/*" hidden onchange="loadImg(this)"></label>
+<button class="btn" onclick="sample()">用示例图</button>
+<span style="color:#64748b;font-size:14px">在图上拖拽画框</span></div>
+<div id="stage"><img id="pic" alt="待标注图片"><div id="draw"></div></div>
+</div>
+<div id="paneTxt" style="display:none">
+<div class="row"><label>实体类型 <select id="etype"><option>人名</option><option>地名</option><option>机构</option><option>作物</option><option>病害</option></select></label>
+<button class="btn" onclick="nextSent()">下一句 →</button><span id="prog" style="color:#64748b"></span></div>
+<div class="sent" id="sent"></div>
+<p style="color:#64748b;font-size:14px">点选词语打上实体标签，再点一次取消。</p>
+</div>
+</div>
+</section>
+<aside>
+<div class="card"><h3>📌 标注列表（<span id="cnt">0</span>）</h3><div id="list"><p style="color:#64748b">还没有标注。</p></div>
+<div class="row"><button class="btn primary" onclick="exp('json')">⬇ 导出 JSON</button>
+<button class="btn primary" onclick="exp('csv')">⬇ 导出 CSV</button>
+<button class="btn danger" onclick="clearAll()">清空</button></div></div>
+<div class="card"><h3>👀 导出预览</h3><pre id="preview">[]</pre></div>
+</aside></main>
+<script>
+let anns=[],mode='img',sentIdx=0;
+const SENTS=[
+"沈青禾在罗家村发现水稻得了稻瘟病，马上通知了村委会。",
+"昆明市农业农村局组织专家到官渡区查看玉米长势。",
+"李师傅说今年的烤烟叶子发黄，可能是缺钾。"];
+function tab(m){mode=m;paneImg.style.display=m==='img'?'':'none';paneTxt.style.display=m==='txt'?'':'none';
+ tabImg.classList.toggle('on',m==='img');tabTxt.classList.toggle('on',m==='txt')}
+function sample(){
+ const c=document.createElement('canvas');c.width=960;c.height=540;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,540);g.addColorStop(0,'#7dd3fc');g.addColorStop(.6,'#e0f2fe');g.addColorStop(.61,'#86efac');g.addColorStop(1,'#4ade80');
+ x.fillStyle=g;x.fillRect(0,0,960,540);
+ x.fillStyle='#fde68a';x.beginPath();x.arc(840,80,46,0,7);x.fill();
+ x.fillStyle='#94a3b8';x.fillRect(80,180,150,190);x.fillRect(270,130,120,240);
+ x.fillStyle='#e2e8f0';for(let i=0;i<24;i++)x.fillRect(95+(i%4)*34,200+Math.floor(i/4)*28,20,16);
+ x.fillStyle='#475569';x.fillRect(0,430,960,110);
+ x.fillStyle='#fff';for(let i=0;i<8;i++)x.fillRect(30+i*120,480,64,8);
+ x.fillStyle='#dc2626';x.beginPath();x.roundRect(520,400,210,52,14);x.fill();
+ x.fillStyle='#991b1b';x.beginPath();x.roundRect(565,362,120,48,16);x.fill();
+ x.fillStyle='#111827';[565,685].forEach(cx=>{x.beginPath();x.arc(cx,455,24,0,7);x.fill()});
+ x.fillStyle='#16a34a';x.beginPath();x.arc(450,330,52,0,7);x.fill();x.fillStyle='#92400e';x.fillRect(442,370,16,70);
+ pic.src=c.toDataURL();
+}
+function loadImg(inp){if(inp.files[0])pic.src=URL.createObjectURL(inp.files[0])}
+let start=null;const stage=document.getElementById('stage');
+stage.addEventListener('pointerdown',e=>{const r=stage.getBoundingClientRect();
+ start={x:e.clientX-r.left,y:e.clientY-r.top};draw.style.display='block'});
+stage.addEventListener('pointermove',e=>{if(!start)return;const r=stage.getBoundingClientRect();
+ const x=e.clientX-r.left,y=e.clientY-r.top;
+ Object.assign(draw.style,{left:Math.min(x,start.x)+'px',top:Math.min(y,start.y)+'px',
+ width:Math.abs(x-start.x)+'px',height:Math.abs(y-start.y)+'px'})});
+stage.addEventListener('pointerup',e=>{if(!start)return;const r=stage.getBoundingClientRect();
+ const x=e.clientX-r.left,y=e.clientY-r.top;draw.style.display='none';
+ const w=Math.abs(x-start.x),h=Math.abs(y-start.y);
+ if(w>12&&h>12){
+  const a={type:'image',label:label.value,
+   x:+(Math.min(x,start.x)/r.width).toFixed(4),y:+(Math.min(y,start.y)/r.height).toFixed(4),
+   w:+(w/r.width).toFixed(4),h:+(h/r.height).toFixed(4)};
+  anns.push(a);renderBox(a,anns.length-1);refresh();
+ }
+ start=null});
+function renderBox(a,i){const d=document.createElement('div');d.className='box';d.dataset.i=i;
+ Object.assign(d.style,{left:a.x*100+'%',top:a.y*100+'%',width:a.w*100+'%',height:a.h*100+'%'});
+ d.innerHTML='<i>'+a.label+'</i>';stage.appendChild(d)}
+function renderSent(){
+ prog.textContent='第 '+(sentIdx+1)+' / '+SENTS.length+' 句';
+ sent.innerHTML='';
+ SENTS[sentIdx].split(/(?<=[，。])|(?=[，。])/).filter(Boolean).forEach(seg=>{
+  // 按 2-4 字切词便于点选（演示用简易分词）
+  const parts=seg.length>4?seg.match(/.{1,3}/g):[seg];
+  parts.forEach(p=>{const s=document.createElement('span');s.className='token';s.textContent=p;
+   s.onclick=()=>{
+    const exist=anns.findIndex(a=>a.type==='text'&&a.sentence===sentIdx&&a.text===p);
+    if(exist>=0){anns.splice(exist,1);s.classList.remove('tagged')}
+    else{anns.push({type:'text',label:etype.value,text:p,sentence:sentIdx});s.classList.add('tagged')}
+    refresh()};
+   sent.appendChild(s)});
+ });
+}
+function nextSent(){sentIdx=(sentIdx+1)%SENTS.length;renderSent()}
+function refresh(){
+ cnt.textContent=anns.length;
+ list.innerHTML=anns.length?'':'<p style="color:#64748b">还没有标注。</p>';
+ anns.forEach((a,i)=>{const d=document.createElement('div');d.className='item';
+  d.innerHTML='<span>'+(a.type==='image'?'🖼 '+a.label+' ('+a.x+','+a.y+','+a.w+','+a.h+')':'📝 '+a.label+'：'+a.text)+'</span>';
+  const b=document.createElement('button');b.className='btn danger';b.textContent='删';
+  b.onclick=()=>{anns.splice(i,1);document.querySelectorAll('.box').forEach(e=>e.remove());
+   anns.forEach((x,j)=>{if(x.type==='image')renderBox(x,j)});renderSent();refresh()};
+  d.appendChild(b);list.appendChild(d)});
+ preview.textContent=JSON.stringify(anns,null,2);
+}
+function download(name,content,type){const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click()}
+function exp(kind){
+ if(!anns.length){alert('先做几条标注再导出');return}
+ if(kind==='json')download('annotations.json',JSON.stringify(anns,null,2),'application/json');
+ else{
+  const rows=[['type','label','text','x','y','w','h']].concat(anns.map(a=>[a.type,a.label,a.text||'',a.x||'',a.y||'',a.w||'',a.h||'']));
+  download('annotations.csv','\ufeff'+rows.map(r=>r.join(',')).join('\n'),'text/csv');
+ }
+}
+function clearAll(){anns=[];document.querySelectorAll('.box').forEach(e=>e.remove());renderSent();refresh()}
+sample();renderSent();refresh();
+</script></body></html>
